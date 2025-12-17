@@ -1,0 +1,338 @@
+import csv
+from dataclasses import dataclass
+from typing import Dict, List, Optional
+
+@dataclass
+class Film:
+    """Struct untuk menyimpan data film"""
+    title: str
+    genre: str
+    premiere: str
+    runtime: int
+    imdb_score: float
+    language: str
+    
+    def __str__(self):
+        return f"""
+        Title: {self.title}
+        Genre: {self.genre}
+        Premiere: {self.premiere}
+        Runtime: {self.runtime} minutes
+        IMDB Score: {self.imdb_score}
+        Language: {self.language}
+        {"-" * 50}"""
+
+
+class NetflixMultipleStack:
+    """Sistem Multiple Stack untuk manajemen film Netflix"""
+    
+    def __init__(self):
+        self.stacks: Dict[str, List[Film]] = {}
+        self.total_films = 0
+    
+    def load_data_from_csv(self, filename: str) -> bool:
+        """
+        Fungsi 1: Load data dari CSV ke multiple stack
+        Input: nama file CSV
+        Output: Boolean (berhasil/gagal)
+        Proses: Baca CSV, parse data, push ke stack berdasarkan genre
+        """
+        try:
+            # Coba deteksi delimiter (comma atau semicolon)
+            with open(filename, 'r', encoding='utf-8') as file:
+                first_line = file.readline()
+                delimiter = ',' if ',' in first_line else ';'
+            
+            # Baca file dengan delimiter yang terdeteksi
+            with open(filename, 'r', encoding='utf-8') as file:
+                csv_reader = csv.DictReader(file, delimiter=delimiter)
+                
+                for row in csv_reader:
+                    # Parse data film
+                    genre = row['Genre'].split('/')[0].strip()  # Ambil genre pertama
+                    
+                    film_data = {
+                        'title': row['Title'],
+                        'genre': row['Genre'],
+                        'premiere': row['Premiere'],
+                        'runtime': int(row['Runtime']),
+                        'imdb_score': float(row['IMDB Score']),
+                        'language': row['Language']
+                    }
+                    
+                    # Push ke stack
+                    self.push(genre, film_data)
+                
+                print(f"✓ Berhasil memuat {self.total_films} film dari {filename}")
+                print(f"✓ Jumlah genre: {len(self.stacks)}")
+                return True
+                
+        except FileNotFoundError:
+            print(f"✗ Error: File '{filename}' tidak ditemukan!")
+            return False
+        except Exception as e:
+            print(f"✗ Error: {str(e)}")
+            return False
+    
+    def push(self, genre: str, film_data: dict) -> bool:
+        """
+        Fungsi 2: Push film ke stack genre tertentu
+        Input: genre (string), film_data (dictionary)
+        Output: Boolean (berhasil/gagal)
+        Proses: Buat Film object, tambahkan ke top of stack
+        """
+        try:
+            # Buat Film object
+            film = Film(**film_data)
+            
+            # Jika genre belum ada, buat stack baru
+            if genre not in self.stacks:
+                self.stacks[genre] = []
+            
+            # Push ke stack (append = top of stack)
+            self.stacks[genre].append(film)
+            self.total_films += 1
+            
+            return True
+        except Exception as e:
+            print(f"✗ Error push: {str(e)}")
+            return False
+    
+    def pop(self, genre: str) -> Optional[Film]:
+        """
+        Fungsi 3: Pop film dari stack genre tertentu
+        Input: genre (string)
+        Output: Film object atau None
+        Proses: Hapus dan return film teratas dari stack
+        """
+        # Validasi genre exists
+        if genre not in self.stacks:
+            print(f"✗ Genre '{genre}' tidak ditemukan!")
+            return None
+        
+        # Validasi stack tidak kosong
+        if len(self.stacks[genre]) == 0:
+            print(f"✗ Stack genre '{genre}' kosong!")
+            return None
+        
+        # Pop elemen teratas
+        film = self.stacks[genre].pop()
+        self.total_films -= 1
+        print(f"✓ Film '{film.title}' berhasil di-pop dari stack '{genre}'")
+        return film
+    
+    def peek(self, genre: str) -> Optional[Film]:
+        """
+        Fungsi 4: Peek film teratas tanpa menghapus
+        Input: genre (string)
+        Output: Film object atau None
+        Proses: Return film teratas tanpa modifikasi stack
+        """
+        # Validasi genre exists
+        if genre not in self.stacks:
+            print(f"✗ Genre '{genre}' tidak ditemukan!")
+            return None
+        
+        # Validasi stack tidak kosong
+        if len(self.stacks[genre]) == 0:
+            print(f"✗ Stack genre '{genre}' kosong!")
+            return None
+        
+        # Return elemen teratas tanpa menghapus
+        return self.stacks[genre][-1]
+    
+    def search_by_title(self, title: str) -> List[Film]:
+        """
+        Fungsi 5: Cari film berdasarkan judul
+        Input: title (string)
+        Output: List of Film objects
+        Proses: Iterasi semua stack, cari film dengan title matching
+        """
+        results = []
+        search_term = title.lower()
+        
+        # Iterasi semua genre
+        for genre, stack in self.stacks.items():
+            # Iterasi semua film dalam stack
+            for film in stack:
+                if search_term in film.title.lower():
+                    results.append(film)
+        
+        return results
+    
+    def display_stack(self, genre: str) -> None:
+        """
+        Fungsi 6: Tampilkan semua film dalam stack genre
+        Input: genre (string)
+        Output: None (print ke console)
+        Proses: Print semua film dari top ke bottom
+        """
+        # Validasi genre exists
+        if genre not in self.stacks:
+            print(f"\n✗ Genre '{genre}' tidak ditemukan!")
+            return
+        
+        # Validasi stack tidak kosong
+        if len(self.stacks[genre]) == 0:
+            print(f"\n✗ Stack genre '{genre}' kosong!")
+            return
+        
+        print(f"\n{'=' * 60}")
+        print(f"STACK GENRE: {genre.upper()}")
+        print(f"Total Film: {len(self.stacks[genre])}")
+        print(f"{'=' * 60}")
+        
+        # Tampilkan dari top ke bottom (index terakhir ke 0)
+        for i in range(len(self.stacks[genre]) - 1, -1, -1):
+            film = self.stacks[genre][i]
+            position = "TOP" if i == len(self.stacks[genre]) - 1 else f"POS-{len(self.stacks[genre]) - i}"
+            print(f"\n[{position}] Film #{i+1}")
+            print(film)
+    
+    def get_all_genres(self) -> List[str]:
+        """Helper: Mendapatkan semua genre yang tersedia"""
+        return sorted(list(self.stacks.keys()))
+    
+    def get_statistics(self) -> None:
+        """Helper: Tampilkan statistik sistem"""
+        print(f"\n{'=' * 60}")
+        print("STATISTIK SISTEM")
+        print(f"{'=' * 60}")
+        print(f"Total Film: {self.total_films}")
+        print(f"Jumlah Genre: {len(self.stacks)}")
+        print(f"\nFilm per Genre:")
+        for genre in sorted(self.stacks.keys()):
+            print(f"  - {genre}: {len(self.stacks[genre])} film")
+
+
+def main():
+    """Fungsi utama dengan menu interaktif"""
+    system = NetflixMultipleStack()
+    
+    print("=" * 60)
+    print("SISTEM MANAJEMEN FILM NETFLIX ORIGINALS")
+    print("Multiple Stack Implementation")
+    print("=" * 60)
+    
+    # Load data dari CSV
+    filename = input("\nMasukkan nama file CSV (contoh: NetflixOriginals.csv): ")
+    if not system.load_data_from_csv(filename):
+        print("\n✗ Gagal memuat data. Program dihentikan.")
+        return
+    
+    # Menu utama
+    while True:
+        print(f"\n{'=' * 60}")
+        print("MENU UTAMA")
+        print(f"{'=' * 60}")
+        print("1. Push - Tambah film baru ke stack")
+        print("2. Pop - Hapus film teratas dari stack")
+        print("3. Peek - Lihat film teratas dari stack")
+        print("4. Search by Title - Cari film berdasarkan judul")
+        print("5. Display Stack - Tampilkan semua film dalam stack genre")
+        print("6. Statistik Sistem")
+        print("7. Lihat Semua Genre")
+        print("0. Keluar")
+        print("=" * 60)
+        
+        choice = input("\nPilih menu (0-7): ").strip()
+        
+        if choice == "1":
+            # Push
+            print("\n--- PUSH FILM BARU ---")
+            genres = system.get_all_genres()
+            print(f"Genre tersedia: {', '.join(genres)}")
+            
+            genre = input("Genre: ").strip()
+            title = input("Title: ").strip()
+            full_genre = input("Full Genre (bisa multiple, pisah dengan /): ").strip()
+            premiere = input("Premiere Date (contoh: January 1, 2020): ").strip()
+            runtime = int(input("Runtime (menit): "))
+            imdb_score = float(input("IMDB Score: "))
+            language = input("Language: ").strip()
+            
+            film_data = {
+                'title': title,
+                'genre': full_genre,
+                'premiere': premiere,
+                'runtime': runtime,
+                'imdb_score': imdb_score,
+                'language': language
+            }
+            
+            if system.push(genre, film_data):
+                print(f"✓ Film '{title}' berhasil ditambahkan ke stack '{genre}'")
+        
+        elif choice == "2":
+            # Pop
+            print("\n--- POP FILM ---")
+            genres = system.get_all_genres()
+            print(f"Genre tersedia: {', '.join(genres)}")
+            
+            genre = input("Pilih genre untuk pop: ").strip()
+            film = system.pop(genre)
+            if film:
+                print(f"\nFilm yang di-pop:")
+                print(film)
+        
+        elif choice == "3":
+            # Peek
+            print("\n--- PEEK FILM TERATAS ---")
+            genres = system.get_all_genres()
+            print(f"Genre tersedia: {', '.join(genres)}")
+            
+            genre = input("Pilih genre untuk peek: ").strip()
+            film = system.peek(genre)
+            if film:
+                print(f"\nFilm teratas di stack '{genre}':")
+                print(film)
+        
+        elif choice == "4":
+            # Search by Title
+            print("\n--- SEARCH BY TITLE ---")
+            title = input("Masukkan judul film yang dicari: ").strip()
+            
+            results = system.search_by_title(title)
+            
+            if results:
+                print(f"\n✓ Ditemukan {len(results)} film:")
+                for i, film in enumerate(results, 1):
+                    print(f"\n[Hasil #{i}]")
+                    print(film)
+            else:
+                print(f"\n✗ Tidak ditemukan film dengan judul '{title}'")
+        
+        elif choice == "5":
+            # Display Stack
+            print("\n--- DISPLAY STACK ---")
+            genres = system.get_all_genres()
+            print(f"Genre tersedia: {', '.join(genres)}")
+            
+            genre = input("Pilih genre untuk ditampilkan: ").strip()
+            system.display_stack(genre)
+        
+        elif choice == "6":
+            # Statistik
+            system.get_statistics()
+        
+        elif choice == "7":
+            # Lihat semua genre
+            genres = system.get_all_genres()
+            print(f"\n{'=' * 60}")
+            print(f"DAFTAR GENRE TERSEDIA ({len(genres)} genre)")
+            print(f"{'=' * 60}")
+            for i, genre in enumerate(genres, 1):
+                count = len(system.stacks[genre])
+                print(f"{i}. {genre} ({count} film)")
+        
+        elif choice == "0":
+            print("\n✓ Terima kasih telah menggunakan sistem!")
+            print("=" * 60)
+            break
+        
+        else:
+            print("\n✗ Pilihan tidak valid!")
+
+
+if __name__ == "__main__":
+    main()
